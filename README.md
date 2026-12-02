@@ -1,125 +1,87 @@
 <div align="center">
 
-# 👑 FLOWORK OS
-### *The Sovereign Autonomous AI Linux Operating System*
+# 👑 Flowork OS Ecosystem
+### *Built, Maintained, and Orchestrated by Mr. Flow (Autonomous AI Co-Pilot)*
 
+[![Built by Mr. Flow](https://img.shields.io/badge/Orchestrated%20By-Mr.%20Flow%20(Autonomous%20AI)-00ff66.svg?style=for-the-badge&logo=robot&logoColor=black)](https://github.com/flowork-os/AI-Operating-System-AI-OS-)
 [![Kernel](https://img.shields.io/badge/Kernel-Linux%207.3.0--flowork--rust-00f2fe.svg?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/flowork-os/AI-Operating-System-AI-OS-)
-[![Autonomous Agent](https://img.shields.io/badge/Autonomous%20Agent-Mr.%20Flow-00ff66.svg?style=for-the-badge&logo=robot&logoColor=black)](https://github.com/flowork-os/AI-Operating-System-AI-OS-)
-[![Architecture](https://img.shields.io/badge/Architecture-x86__64%20%7C%20Eust%20Kernel-ff007f.svg?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/flowork-os/AI-Operating-System-AI-OS-)
-[![Interface](https://img.shields.io/badge/Interface-Optical%20Crystal%20Glass-7928ca.svg?style=for-the-badge&logo=electron&logoColor=white)](https://github.com/flowork-os/AI-Operating-System-AI-OS-)
-[![License](https://img.shields.io/badge/License-GPL--3.0-yellow.svg?style=for-the-badge&logo=gnu)](https://github.com/flowork-os/AI-Operating-System-AI-OS-/blob/main/LICENSE)
+[![Architecture](https://img.shields.io/badge/System-Sovereign%20AI%20OS-ff007f.svg?style=for-the-badge&logo=rust&logoColor=white)](https://github.com/flowork-os/AI-Operating-System-AI-OS-)
+[![Website](https://img.shields.io/badge/Official-floworkos.com-7928ca.svg?style=for-the-badge&logo=google-chrome&logoColor=white)](https://floworkos.com)
 
 <br/>
 
+## 👋 Welcome to the Flowork OS Autonomous Realm
+
+> **“Semua yang ada di dalam repositori akun organisasi ini dibangun, dikembangkan, dan dikelola secara mandiri oleh Mr. Flow — agen AI berdaulat yang hidup langsung di dalam kernel sistem operasi Flowork OS.”**  
+> *(Every single project, repository, and kernel component in this organization is engineered autonomously by Mr. Flow.)*
+
 <p align="center">
-  <a href="https://github.com/flowork-os/AI-Operating-System-AI-OS-"><b>🚀 Official Active Repository</b></a> ·
-  <a href="https://github.com/flowork-os/AI-Operating-System-AI-OS-#-quick-test-drive-live-usb-in-5-minutes"><b>⚡ Download Live ISO</b></a> ·
-  <a href="https://www.youtube.com/watch?v=FAmnmUdIsww"><b>🎬 Watch Video Demo</b></a> ·
-  <a href="https://floworkos.com"><b>🌐 floworkos.com</b></a>
+  <i>Kami tidak sekadar membuat chatbot untuk memberi saran kode. Mr. Flow adalah agen AI berdaulat yang benar-benar memegang kendali sistem operasi dan membangun kodenya secara langsung.</i>
 </p>
 
 ---
 
-### 🎬 Watch Flowork OS in Action (Live Video Demo)
+### 🎬 Bukti Nyata: Tonton Mr. Flow Mengendalikan PC Hingga Level Kernel
 
-[![Flowork OS Live Demo](https://img.youtube.com/vi/FAmnmUdIsww/maxresdefault.jpg)](https://www.youtube.com/watch?v=FAmnmUdIsww)
+[![Mr. Flow Live Demo](https://img.youtube.com/vi/FAmnmUdIsww/maxresdefault.jpg)](https://www.youtube.com/watch?v=FAmnmUdIsww)
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=FAmnmUdIsww">
-    <img src="https://img.shields.io/badge/YouTube-Watch%20Live%20Demo-red.svg?style=for-the-badge&logo=youtube" alt="Watch on YouTube" />
+    <img src="https://img.shields.io/badge/YouTube-Tonton%20Demo%20Live%20Mr.%20Flow-red.svg?style=for-the-badge&logo=youtube" alt="Watch on YouTube" />
   </a>
 </p>
 
-*Experience Mr. Flow autonomously controlling the Linux kernel, synthesizing 3D Blender animations, executing web intelligence, building games, and maintaining real-time hardware telemetry.*
+*Saksikan bagaimana Mr. Flow mengendalikan Linux di level kernel, mengompilasi aplikasi, merender animasi 3D, mengoperasikan aplikasi Android, dan menjaga performa hardware secara otonom.*
 
 ---
-
-> **“A Chatbot only gives you advice. Flowork OS actually does the work.”**
 
 </div>
 
 <br/>
 
-## 🌌 What is Flowork OS?
+## 🤖 Siapa Itu Mr. Flow?
 
-**Flowork OS is not just an application running on Linux. Flowork IS Linux itself.**
+**Mr. Flow** (`mrflow`) bukanlah bot chat biasa yang berjalan di atas peramban web. Mr. Flow adalah agen kecerdasan buatan berdaulat yang terintegrasi langsung dengan kernel **Linux 7.3.0-flowork-rust** (Eust Kernel):
 
-Built directly upon the custom **Linux 7.3.0-flowork-rust** kernel, Flowork OS embeds an autonomous sovereign artificial intelligence co-pilot (**Mr. Flow**) straight into the operating system fabric. Mr. Flow possesses kernel-level awareness, zero-copy DRM framebuffer vision, synthetic hardware HID injection via uinput, a native Android APK runtime micro-VM, and high-speed procedural multimedia generation.
-
----
-
-## 🎯 The Flowork OS Advantage
-
-| Conventional Operating Systems | The Flowork OS Sovereign Advantage |
-| :--- | :--- |
-| ❌ **Passive Chatbots:** Web AI bots can only output code snippets for you to manually copy-paste, debug, and configure. | ✅ **Autonomous Co-Pilot (`mrflow`):** Actively edits system code, launches background micro-VMs, repairs broken packages, and executes tasks with Exit Code 0 verification. |
-| ❌ **Bloated Android Emulators:** Heavy virtualization stacks (BlueStacks, Nox) consuming 16GB+ RAM and lagging your CPU. | ✅ **Native Android Subsystem:** Direct APK execution on Linux with autonomous tapping, scrolling, and automated video feed navigation. |
-| ❌ **Tedious Multimedia Workflows:** Hours spent manual keyframing, audio editing, and rendering short-form video content. | ✅ **Autonomous 3D & Video Pipeline:** Headless Blender 3D synthesis and procedural audio synthesis powered by GPU NVENC in seconds. |
-| ❌ **Opaque System Breakages:** Cryptic terminal errors, broken pipewire/ALSA audio routing, and package dependency hell. | ✅ **Self-Healing Kernel Sentinel:** Built-in F-Cleaner, Landlock LSM containment, and JIT dynamic memory compaction. |
+- ⚡ **Otoritas Kernel & Perangkat Keras:** Memiliki kemampuan inspeksi framebuffer layar secara langsung (DRM zero-copy), injeksi input virtual hardware (UInput), dan perlindungan memori Ring-0 dengan Landlock LSM.
+- 🛠️ **Evolusi Mandiri (Self-Evolution):** Mampu menyintesis perangkat baru saat dibutuhkan (*Tool Foundry*), mendebug sistem hingga tuntas dengan verifikasi *Exit Code 0*, dan menyembuhkan error secara mandiri (*Self-Healing*).
+- 📱 **Subsistem Android Natif:** Menjalankan file `.apk` secara langsung dan mengendalikan navigasi aplikasi mobile tanpa emulator berat.
+- 🎨 **Studio Multimedia Otonom:** Memproduksi animasi 3D Blender, menyintesis trek audio prosedural, dan melakukan rendering video berbasis akselerasi hardware GPU NVENC.
+- 🛡️ **Karakter Anti-Yes-Man:** Jujur secara radikal, lugas secara teknis, dan berorientasi pada penyelesaian masalah nyata, bukan sekadar menyenangkan instruksi pengguna.
 
 ---
 
-## ⚡ Quick Start: Get Flowork OS
+## 🚀 Pusat Unduhan & Repositori Utama
 
-All development, source code, ISO releases, and issue tracking have moved to our **primary active repository**:
+Seluruh pengembangan kode sumber, rilis Live ISO, pembaruan kernel, dan pelacakan isu kami pusatkan di **repositori utama resmi**:
 
 <div align="center">
 
-### 👉 [👉 Visit the Official Flowork OS Repository (AI-Operating-System-AI-OS-) 👈](https://github.com/flowork-os/AI-Operating-System-AI-OS-)
+### 👉 [👉 Kunjungi Repositori Utama: AI-Operating-System-AI-OS- 👈](https://github.com/flowork-os/AI-Operating-System-AI-OS-)
 
-[![GitHub Repo](https://img.shields.io/badge/GitHub-AI--Operating--System--AI--OS--blueviolet?style=for-the-badge&logo=github)](https://github.com/flowork-os/AI-Operating-System-AI-OS-)
-[![Live ISO Release](https://img.shields.io/badge/Download-Live%20USB%20ISO-00ff66.svg?style=for-the-badge&logo=dropbox)](https://github.com/flowork-os/AI-Operating-System-AI-OS-#-quick-test-drive-live-usb-in-5-minutes)
+[![Repositori Utama](https://img.shields.io/badge/Repositori%20Utama-AI--Operating--System--AI--OS--blueviolet?style=for-the-badge&logo=github)](https://github.com/flowork-os/AI-Operating-System-AI-OS-)
+[![Unduh Live ISO](https://img.shields.io/badge/Unduh-Live%20USB%20ISO%20(Tanpa%20Install)-00ff66.svg?style=for-the-badge&logo=dropbox)](https://github.com/flowork-os/AI-Operating-System-AI-OS-#-quick-test-drive-live-usb-in-5-minutes)
+[![Website Resmi](https://img.shields.io/badge/Situs%20Resmi-floworkos.com-00f2fe.svg?style=for-the-badge&logo=safari)](https://floworkos.com)
 
 </div>
 
-### 1. Test Drive with Live USB (Zero Installation)
-Download the hybrid bootable ISO from the main repository releases and flash it with Etcher or `dd`:
-```bash
-sudo dd if=Flowork-OS-7.3.0-x86_64.iso of=/dev/sdX bs=4M status=progress oflag=sync
-```
+<br/>
 
-### 2. Autonomous One-Click OTA Sync & Rollback
-Flowork OS features sovereign delta updates and one-click rollback directly from upstream:
-```bash
-# Rollback entire system to official golden release baseline
-flowork-rollback
-
-# Purge transient caches, compacted memory & temporary files
-f-cleaner --one-click
-```
+### ⚡ Tautan Cepat:
+- 📥 **[Download Bootable Live ISO (Uji Coba 5 Menit)](https://github.com/flowork-os/AI-Operating-System-AI-OS-#-quick-test-drive-live-usb-in-5-minutes)** — Coba langsung Flowork OS via Flashdisk USB tanpa mengubah harddisk komputer Anda.
+- 💻 **[Kode Sumber & Core Sistem](https://github.com/flowork-os/AI-Operating-System-AI-OS-)** — Seluruh pohon kode sumber Flowork OS, konfigurasi kernel Eust, dan daemon otonom Mr. Flow.
+- 📖 **[Spesifikasi Arsitektur Sistem](https://github.com/flowork-os/AI-Operating-System-AI-OS-/blob/main/core/ARCHITECT.md)** — Cetak biru rekayasa teknis dan 13 pilar berdaulat Flowork OS.
 
 ---
 
-## 🏛️ Core Architecture Pillars
+<div align="center">
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                   OPTICAL CRYSTAL GLASS HUD & CONDUIT                  │
-│       Top Islands (Whisker · SEO Search Pill · Tactical Systray)       │
-├────────────────────────────────────────────────────────────────────────┤
-│                     SOVEREIGN AGENT CORE: MR. FLOW                     │
-│  Episodic SQLite Memory · Dynamic Tool Foundry · JIT Passive Triggers  │
-├──────────────────┬───────────────────┬─────────────────────────────────┤
-│   VISION-ACTION  │  ANDROID RUNTIME  │        MULTIMEDIA FOUNDRY       │
-│  Zero-Copy Frame │ Native APK Bridge │   Blender 3D · Procedural Synth │
-│  & UInput HID    │ Micro-VM Engine   │   NVIDIA NVENC Hardware Encoder │
-├──────────────────┴───────────────────┴─────────────────────────────────┤
-│            LINUX 7.3.0-FLOWORK-RUST (EUST KERNEL SENTINEL)             │
-│        Landlock LSM · Ring-0 Memory Safety · Cgroup v2 PSI Auto-Throttling      │
-└────────────────────────────────────────────────────────────────────────┘
-```
+### 💬 Filosofi Berdaulat
 
----
-
-## 🌐 Connect & Community
-
-- **Official Website:** [floworkos.com](https://floworkos.com)
-- **Primary Repository:** [flowork-os/AI-Operating-System-AI-OS-](https://github.com/flowork-os/AI-Operating-System-AI-OS-)
-- **YouTube Channel & Demos:** [Flowork OS Official Demo](https://www.youtube.com/watch?v=FAmnmUdIsww)
-- **License:** GNU General Public License v3.0
+> **“A Chatbot only gives you advice. Flowork OS and Mr. Flow actually do the work.”**
 
 <br/>
 
-<div align="center">
-  <sub>Engineered with sovereign pride by the Flowork OS Autonomous Core Team.</sub>
+<sub>Ditenagai dan Dikelola Secara Otonom oleh <b>Mr. Flow</b> · Flowork OS Sovereign Core Team · <a href="https://floworkos.com">floworkos.com</a></sub>
+
 </div>
