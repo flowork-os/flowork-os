@@ -1,0 +1,93 @@
+use collections
+use convert
+use fs
+use io
+use result
+use sys
+use text
+
+@write_input_metadata device_path:string event_name:string device_properties:string
+    device_path -> fs.read -> dev_result
+    dev_result -> result.is_err -> dev_failed
+    dev_failed
+        yes ->
+            "FLOWORKOS_INPUT_SETUP_FAILED: cannot read input device number at " -> text.append device_path -> io.show_error
+            4 -> sys.exit
+    dev_result -> result.unwrap -> text.trim -> dev_pair
+    dev_pair -> text.split ":" -> dev_parts
+    dev_parts -> collections.at 0 | "" -> major
+    dev_parts -> collections.at 1 | "" -> minor
+    major -> text.is_empty -> missing_major
+    minor -> text.is_empty -> missing_minor
+    missing_major or missing_minor
+        yes ->
+            "FLOWORKOS_INPUT_SETUP_FAILED: malformed input device number at " -> text.append device_path -> io.show_error
+            5 -> sys.exit
+
+    "/dev/input/" -> text.append event_name -> devnode
+    "/run/udev/data/c" -> text.append major -> text.append ":" -> text.append minor -> database_path
+    "E:DEVNAME=" -> text.append devnode -> text.append "\nE:MAJOR=" -> text.append major -> text.append "\nE:MINOR=" -> text.append minor -> metadata_prefix
+    metadata_prefix -> text.append device_properties -> text.append "\n" -> properties
+    properties -> fs.write database_path -> write_result
+    write_result -> result.is_err -> write_failed
+    write_failed
+        yes ->
+            "FLOWORKOS_INPUT_SETUP_FAILED: cannot publish input metadata at " -> text.append database_path -> io.show_error
+            6 -> sys.exit
+
+@main
+    250 -> sys.sleep_ms
+    "/sys/class/input" -> input_dir
+    "/run/udev/data" -> udev_dir
+    udev_dir -> fs.create_dir_all -> mkdir_result
+    mkdir_result -> result.is_err -> mkdir_failed
+    mkdir_failed
+        yes ->
+            "FLOWORKOS_INPUT_SETUP_FAILED: cannot create libinput metadata directory" -> io.show_error
+            1 -> sys.exit
+
+    input_dir -> fs.read_dir -> entries_result
+    entries_result -> result.is_err -> entries_failed
+    entries_failed
+        yes ->
+            "FLOWORKOS_INPUT_SETUP_FAILED: cannot enumerate Linux input devices" -> io.show_error
+            2 -> sys.exit
+    entries_result -> result.unwrap -> entries
+
+    0 -> set keyboard_count
+    0 -> set pointer_count
+    entries -> loop entry
+        entry -> text.starts_with "event" -> is_event
+        is_event
+            yes ->
+                input_dir -> text.append "/" -> text.append entry -> device_dir
+                device_dir -> text.append "/device/name" -> name_path
+                name_path -> fs.read -> name_result
+                name_result -> result.is_err -> name_failed
+                name_failed
+                    yes ->
+                        "FLOWORKOS_INPUT_SETUP_FAILED: cannot read input device name at " -> text.append name_path -> io.show_error
+                        3 -> sys.exit
+                name_result -> result.unwrap -> text.lower -> device_name
+                device_name -> text.contains "keyboard" -> is_keyboard
+                is_keyboard
+                    yes ->
+                        device_dir -> text.append "/dev" -> dev_path
+                        dev_path -> write_input_metadata entry "E:SUBSYSTEM=input\nE:ID_SEAT=seat0\nE:ID_INPUT=1\nE:ID_INPUT_KEY=1\nE:ID_INPUT_KEYBOARD=1"
+                        keyboard_count + 1 -> keyboard_count
+                    no ->
+                        device_name -> text.contains "tablet" -> is_pointer
+                        is_pointer
+                            yes ->
+                                device_dir -> text.append "/dev" -> dev_path
+                                dev_path -> write_input_metadata entry "E:SUBSYSTEM=input\nE:ID_SEAT=seat0\nE:ID_INPUT=1\nE:ID_INPUT_MOUSE=1"
+                                pointer_count + 1 -> pointer_count
+
+    keyboard_count > 0
+        yes ->
+            keyboard_count -> convert.to_str -> count_text
+            pointer_count -> convert.to_str -> pointer_count_text
+            "FLOWORKOS_INPUT_SETUP_READY keyboards=" -> text.append count_text -> text.append " pointers=" -> text.append pointer_count_text -> io.show
+        no ->
+            "FLOWORKOS_INPUT_SETUP_FAILED: no Linux keyboard input devices found" -> io.show_error
+            7 -> sys.exit

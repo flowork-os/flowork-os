@@ -1,0 +1,38 @@
+#!/bin/busybox sh
+set -eu
+
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+
+echo "FLOWORKOS_SLINT_KMS_READY"
+if /bin/floworkos-mkdir -p /run; then
+	:
+else
+	status=$?
+	printf 'FLOWORKOS_RUN_DIR_SETUP_ERROR status=%s\n' "$status"
+	echo "Returning to the FlowCode console"
+	exec /bin/floworkos-console
+fi
+mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /run
+echo "FLOWORKOS_RUN_DIR_READY"
+if /usr/bin/floworkos-input-setup; then
+	:
+else
+	status=$?
+	printf 'FLOWORKOS_INPUT_SETUP_EXIT_ERROR status=%s\n' "$status"
+	echo "Returning to the FlowCode console"
+	exec /bin/floworkos-console
+fi
+
+if LD_LIBRARY_PATH=/usr/lib SLINT_BACKEND=linuxkms-software \
+	/usr/bin/flowcode_slint_host \
+	/usr/bin/flowcode-task-counter-worker \
+	/usr/share/floworkos/slint-kms-demo.slint; then
+	echo "FLOWORKOS_SLINT_KMS_EXIT_OK"
+else
+	status=$?
+	printf 'FLOWORKOS_SLINT_KMS_EXIT_ERROR status=%s\n' "$status"
+fi
+
+echo "Returning to the FlowCode console"
+exec /bin/floworkos-console

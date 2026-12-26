@@ -1,0 +1,38 @@
+use collections
+use fs
+use io
+use result
+use sys
+use text
+
+@main
+    sys.args -> args
+    args -> collections.count -> argc
+    argc != 1 -> invalid_arity
+    invalid_arity
+        yes ->
+            "usage: floworkos-kernel-release -r" -> io.show_error
+            1 -> sys.exit
+
+    args -> collections.at 0 | "" -> option
+    option != "-r" -> invalid_option
+    invalid_option
+        yes ->
+            "usage: floworkos-kernel-release -r" -> io.show_error
+            1 -> sys.exit
+
+    "/proc/sys/kernel/osrelease" -> fs.read -> release_result
+    release_result -> result.is_err -> read_failed
+    read_failed
+        yes ->
+            "floworkos-kernel-release: cannot read kernel release" -> io.show_error
+            1 -> sys.exit
+
+    release_result -> result.unwrap -> text.trim -> release
+    release -> text.is_empty -> empty_release
+    empty_release
+        yes ->
+            "floworkos-kernel-release: kernel release is empty" -> io.show_error
+            1 -> sys.exit
+
+    "Running Linux " -> text.append release -> io.show

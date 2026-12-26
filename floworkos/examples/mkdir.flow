@@ -1,0 +1,36 @@
+use collections
+use fs
+use io
+use result
+use sys
+use text
+
+@main
+    sys.args -> args
+    args -> collections.count -> argc
+    argc != 2 -> invalid_arity
+    invalid_arity
+        yes ->
+            "usage: floworkos-mkdir -p DIRECTORY" -> io.show_error
+            1 -> sys.exit
+
+    args -> collections.at 0 | "" -> option
+    option != "-p" -> invalid_option
+    invalid_option
+        yes ->
+            "usage: floworkos-mkdir -p DIRECTORY" -> io.show_error
+            1 -> sys.exit
+
+    args -> collections.at 1 | "" -> path
+    path -> text.is_empty -> empty_path
+    empty_path
+        yes ->
+            "floworkos-mkdir: directory path must not be empty" -> io.show_error
+            1 -> sys.exit
+
+    path -> fs.create_dir_all -> create_result
+    create_result -> result.is_err -> create_failed
+    create_failed
+        yes ->
+            "floworkos-mkdir: cannot create directory: " -> text.append path -> io.show_error
+            1 -> sys.exit
