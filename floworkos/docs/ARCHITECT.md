@@ -14,6 +14,16 @@ FloworkOS component or OS boundary. Final Slint integration must be controlled
 by FlowCode, and no project-owned C++/Rust/other-language host or adapter may
 remain in the product path.
 
+For FO-5, the selected implementation path is a pinned, project-maintained
+Slint source fork with a generic callable C ABI implemented as part of the
+Slint toolkit itself. This does not authorize a separate FloworkOS host,
+adapter, or OS logic in another language. The ABI must expose only the
+component/surface/property/event/lifecycle operations FlowCode needs; FlowCode
+retains UI state, event policy, and operating-system behavior. The fork must
+remain a Slint build, pass license/distribution review, and never rely on
+private `cbindgen_private` symbols. FO-5 remains blocked until this ABI, the
+typed FlowCode FFI caller, negative tests, and QEMU lifecycle acceptance pass.
+
 Public status and error names are:
 
 - `ERR_UNSUPPORTED_CAP`: the requested capability or platform operation is not
@@ -31,23 +41,32 @@ Negative operations must preserve the structured status and must not expose raw
 ioctl values or unrestricted pointers as Safe Core APIs. Bounded handles and
 explicit dimensions/formats are required for DRM buffers and device operations.
 
-## FO-5 — Slint integration feasibility blocker
+## FO-5 — Slint integration implementation blocker
 
-The installed Slint C++ SDK 1.19.1 exposes a C++ public API. Its
-`extern "C"` declarations are in internal `cbindgen_private` headers and do not
-constitute a supported public ABI for FloworkOS. The required path must cover
-component creation, surface attachment, properties, callbacks, event dispatch,
-and shutdown; no FlowCode-controlled path through a supported public C ABI has
-been established.
+The installed Slint C++ SDK 1.19.1 exposes a C++ public API. Its inline wrappers
+call `extern "C"` declarations in internal `cbindgen_private` headers; these
+do not constitute a supported public ABI for FloworkOS. Inspection of
+`libslint_cpp.so` found no exported C++-mangled lifecycle functions for a
+direct FlowCode call. The required path must cover component creation, surface
+attachment, typed properties, input/event polling, and shutdown; no
+FlowCode-controlled path through a supported callable API has been established.
+This vanilla-SDK feasibility result is final unless new public API evidence
+appears; do not repeat the same inspection.
 
-FlowCode language-level FFI `#029` now has only a partial Linux x86-64 subset
-for zero-argument `int` imports from `libc.so.6`; this does not make Slint's
-private ABI stable, provide its missing public API, or satisfy FloworkOS's
-component boundary. Do not call those internal symbols, add a project-authored
-C++/Rust/other-language shim, or substitute another GUI toolkit. FO-5 and
-integration work in FO-6 remain blocked until Slint publishes a suitable
-supported ABI or the project owner explicitly revises the architecture
-contract.
+FlowCode language-level FFI `#029` supports zero arguments or one integer
+argument to imports from `libc.so.6`, with integer argument-type and exact
+arity checks; its raw integer return word has no declared C return type. This
+does not expose Slint's inline C++ API or provide
+the strings, handles, and lifecycle operations needed by FO-5. The selected
+path is to implement a generic public C ABI inside a pinned project-maintained
+Slint fork, then add only the required typed FlowCode FFI operations. A
+separate FloworkOS C/C++/Rust/other-language shim, calls to `cbindgen_private`,
+or another GUI toolkit remain prohibited. The Slint ABI must own only toolkit
+operations; FlowCode owns UI state and all OS behavior. Review
+license/distribution terms before adopting the fork. FO-5 and the
+Slint-dependent part of FO-6 remain blocked until the ABI, FlowCode caller,
+negative tests, and QEMU lifecycle acceptance pass. Independent FlowCode work
+such as FO-2/FO-3 can continue.
 
 ## Callback lifecycle slice
 
@@ -69,8 +88,18 @@ invoke `net.close(fd)` on every positive exit path and must treat negative,
 repeated, or already closed descriptors as structured failures. Scope exit
 must not be inferred to close descriptors. The existing TCP/UDP fixture closes
 listener, accepted, connected, and bound descriptors and rejects negative,
-closed, and missing-descriptor operations. Unix-domain sockets, nonblocking
-accept/read/write, poll/epoll readiness snapshots, and partial-I/O remain open.
+closed, and missing-descriptor operations. Native Linux x86-64 also provides
+`net.poll_readable(fd, timeout_ms) -> Result<int,#IoError>` for one descriptor:
+timeouts are bounded to `1..=60000` ms, `0` means timeout, `1` means input,
+hangup, or error readiness, and invalid descriptors/syscall errors are `Err`
+(including interrupted `poll(2)` calls; no implicit retry). Unix-domain
+sockets, nonblocking accept/read/write, and partial-I/O remain open.
+`net.poll_readable_many(fds: list<int>, timeout_ms: int) ->
+Result<int,#IoError>` polls 1–63 descriptors with the same timeout bounds and
+returns a readiness bitmask keyed by input index; readiness includes input,
+error, and hangup, while timeout is `Ok(0)`. Invalid lists/descriptors and
+syscall failures return `Err`; `EINTR` is not retried. This is a native-host
+primitive and is not FloworkOS QEMU acceptance evidence.
 
 ## FlowCode PID 1
 
@@ -155,9 +184,12 @@ prototype now uses a FlowCode `/init-slint` ELF instead of a BusyBox shell.
 The QEMU acceptance suite verifies live LinuxKMS output at two boot modes,
 USB keyboard Escape and tablet click with PS/2 disabled, nonzero Slint startup
 recovery to the console, and missing-keyboard recovery without a kernel panic.
-This only verifies the transitional host's process/input lifecycle; guest
-shutdown remains unimplemented and unverified, and the host still violates the
-final FlowCode-only Slint boundary described in FO-5.
+The regular ext4 console now syncs its filesystem and reaches the Linux guest
+`Power down` path through FlowCode `sys.poweroff`; QEMU serial output and a
+clean `e2fsck` verify that shutdown slice. This does not close the complete
+release gate: input-driven UI redraw and runtime resizing remain unverified,
+and the Slint host still violates the final FlowCode-only boundary described
+in FO-5.
 
 The QEMU regression disables the PS/2 controller. A loopback-only VNC client
 sends Escape through the emulated USB HID keyboard; QMP sends absolute motion

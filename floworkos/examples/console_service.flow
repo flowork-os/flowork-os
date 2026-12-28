@@ -3,6 +3,7 @@ use io
 use result
 use sys
 use text
+use convert
 
 @run rootfs_mode:bool
     "FLOWORKOS_CONSOLE_READY" -> io.show
@@ -47,6 +48,7 @@ use text
                         command == "exit"
                             yes ->
                                 "FLOWORKOS_CONSOLE_EXIT" -> io.show
+                                false -> set shutdown_ready
                                 rootfs_mode
                                     yes ->
                                         "/" -> fs.sync_filesystem -> sync_result
@@ -56,7 +58,18 @@ use text
                                                 "FLOWORKOS_CONSOLE_SYNC_ERROR" -> io.show_error
                                             no ->
                                                 "FLOWORKOS_CONSOLE_SYNC_OK" -> io.show
-                                "FloworkOS remains active as PID 1" -> io.show
+                                                true -> set shutdown_ready
+                                    no ->
+                                        true -> set shutdown_ready
+                                shutdown_ready
+                                    yes ->
+                                        "FLOWORKOS_POWER_OFF_REQUESTED" -> io.show
+                                        sys.poweroff -> poweroff_status
+                                        poweroff_status -> convert.to_str -> poweroff_status_text
+                                        "FloworkOS poweroff syscall returned unexpectedly: " -> text.append poweroff_status_text -> poweroff_error
+                                        poweroff_error -> io.show_error
+                                    no ->
+                                        "FloworkOS poweroff blocked because filesystem sync failed" -> io.show_error
                                 true -> handled
                 handled == false
                     yes ->

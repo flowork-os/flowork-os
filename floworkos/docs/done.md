@@ -4,16 +4,21 @@
 
 **FO-5.15.A — Slint public-ABI feasibility decision (2026-12-28):**
 Inspected the installed Slint C++ SDK 1.19.1 public headers and shared library.
-The public integration surface is C++; `extern "C"` declarations found in the
-SDK are internal `cbindgen_private` interfaces, not a supported public C ABI
-for UI creation, surfaces, properties, callbacks, event dispatch, and shutdown.
-FlowCode FFI `#029` now has only a partial Linux x86-64 subset for
-zero-argument `int` imports from `libc.so.6`; it does not supply a supported
-Slint ABI or change the locked component boundary. Decision remains **NO-GO**
-for the current Slint boundary; do not call private ABI symbols or add a
-project-authored non-FlowCode shim. FO-5 and FO-6 stay blocked until Slint offers a suitable
-supported API or the owner explicitly revises the contract. The existing
-C++/NDJSON LinuxKMS work remains prototype evidence only.
+The public integration surface is C++; its inline wrappers call
+`cbindgen_private` functions. Those C declarations are not a supported public C
+ABI for UI creation, surfaces, properties, callbacks, event dispatch, and
+shutdown. `nm -D --defined-only` on the installed `libslint_cpp.so` found no
+exported C++-mangled lifecycle functions to call directly. FlowCode FFI `#029`
+has since grown from zero-argument imports to also support one integer argument
+from `libc.so.6`, but this still cannot invoke the public C++ API or provide
+Slint strings, handles, and lifecycle operations. Therefore a FlowCode-authored
+connector using the installed public interface is not currently implementable:
+using the internal symbols or adding a project-authored C++/Rust/other-language
+shim would violate the locked boundary. Decision remains **NO-GO** for the
+current SDK/boundary.
+FO-5/FO-6 remain blocked until a supported callable Slint interface exists or
+the architecture contract is explicitly revised. The existing C++/NDJSON
+LinuxKMS work remains prototype evidence only.
 
 The assessment is complete; it does not mark FO-5, FO-6, or any OS feature
 complete.
@@ -101,10 +106,69 @@ complete.
 - [x] **FO-2.1 — Explicit descriptor ownership policy:**
   Descriptor APIs require explicit `net.close(fd)` because source-level `Drop`
   is not implemented. TCP and UDP fixtures close listener, accepted, connected,
-  and bound descriptors on positive exit paths and verify negative `close(-1)`
-  and `recv(-1)` paths. `WAVE35_NET_OK` and `run_w35_checks` pass. This closes
-  explicit cleanup policy only; Unix-domain sockets, nonblocking I/O, `poll`/
-  `epoll`, partial-I/O, and bounded multi-client framing remain open.
+  and bound descriptors on positive exit paths. The FlowCode fixture verifies
+  negative `close(-1)`/`recv(-1)`, repeated close, reads/writes after close,
+  and rejection of `recv` capacities `0` and `65537` while preserving queued
+  data. `WAVE35_NET_OK` and `run_w35_checks` pass, including the full
+  FlowCode conformance run (`136/136` examples, `197/197` supported probes).
+  This closes explicit cleanup policy only; Unix-domain sockets, nonblocking
+  I/O, partial-I/O, and bounded multi-client framing remain open.
+
+- [x] **FO-2.2 — Single-descriptor socket readiness (2026-12-28):** added the
+  native FlowCode `net.poll_readable(fd, timeout_ms)` primitive using Linux
+  `poll(2)`. Its `1..=60000` ms timeout is mandatory; it reports timeout as
+  `Ok(0)`, input/hangup/error readiness as `Ok(1)`, and invalid descriptors or
+  syscall failures as `Err`. The focused fixture covers idle/data/drained/
+  hangup readiness, negative/invalid/closed descriptors, and timeout bounds;
+  conformance rejects wrong arity and non-int fd/timeout values and verifies
+  the WASM capability denial. Fixed-point,
+  `verify.sh` (`12/12`, Phase 2 `126/126`), conformance (`138/138` examples,
+  `197/197` supported probes), and fuzz smoke (`220/0`) pass. This host-side
+  primitive does not close FO-2: Unix-domain sockets, nonblocking I/O,
+  partial-I/O, and QEMU image acceptance remain open.
+
+- [x] **FO-2.3 — Multi-descriptor socket readiness (2026-12-29):** added native Linux x86-64
+  `net.poll_readable_many(fds: list<int>, timeout_ms: int) ->
+  Result<int,#IoError>` using bounded `poll(2)`. It accepts 1–63 descriptors
+  and a `1..=60000` ms timeout, returns an input-indexed bitmask for readiness
+  (or zero on timeout), and returns structured errors for invalid inputs,
+  descriptors, or syscall failures without retrying `EINTR`. The FlowCode
+  integration fixture checks simultaneous readiness, duplicates, timeout,
+  empty/oversized lists, invalid descriptors, and bounds; conformance checks
+  invalid signatures and WASM capability denial. Fixed-point, `verify.sh`
+  (**12/12**, Phase 2 **127/127**), conformance (**139/139** examples,
+  **197/197** supported probes), and fuzz smoke (**220/220**, 0 crashes) pass.
+  This closes only the multi-descriptor readiness subtask; Unix-domain
+  sockets, nonblocking I/O, partial-I/O, and full FloworkOS QEMU acceptance
+  remain open.
+
+- [x] **FO-2 localhost multi-client prototype evidence (2026-12-28):** the
+  FlowCode-only `examples/floworkos/localhost_server.flow` and
+  `localhost_client.flow` use the existing capability-gated loopback TCP API.
+  `FlowCode/scripts/test-fo2-localhost.py` runs two independent clients,
+  verifies echo and cleanup, bounds idle accept timeout, and rejects port `0`;
+  the full FlowCode conformance suite passes with
+  `FO2_LOCALHOST_MULTI_CLIENT=PASS`. This is a host-side prototype, not an
+  installed FloworkOS service or QEMU image acceptance. FO-2 remains open for
+  Unix-domain sockets, nonblocking operations, partial-I/O, and bounded
+  framing.
+
+- [x] **FO-3 embedded-NUL file/network proof (2026-12-28):** a FlowCode binary
+  client reads `left\\0right` through `fs.read`, sends it via the existing TCP
+  loopback API, and validates the exact echoed value. The FlowCode localhost
+  acceptance test and full conformance pass. This confirms embedded-NUL
+  preservation only; partial frames, arbitrary payload sizes, and complete FO-3
+  remain open. This test is host-side, not QEMU image
+  acceptance.
+
+- [x] **FO-3 non-UTF-8 socket diagnostic (2026-12-28):** a FlowCode client
+  constructs `0xFF 0xFE 0x41` with `os_str.from_bytes`, sends it through the
+  existing loopback socket API, and observes an exact echo that fails
+  `os_str.is_utf8`. This confirms raw-byte transport but also exposes that
+  `net.recv` can return invalid bytes as `string`, contrary to the UTF-8 string
+  contract. It is diagnostic evidence only; FO-3 remains open for bounded
+  byte-oriented socket I/O or structured invalid-UTF-8 rejection, partial
+  frames, and arbitrary payload sizes.
 
 - [x] **Stage 3 — FlowCode Slint init and BusyBox removal:**
   `examples/slint-init.flow` is compiled as the native FlowCode `/init-slint`
@@ -223,8 +287,8 @@ complete.
   symlinks from the ext4 image. The regular PID 1 FlowCode console does not
   depend on a shell or these applets. The Slint `/init-slint` path now uses a
   native FlowCode ELF. The ext4 boot tests reject BusyBox and these aliases.
-  Guest shutdown remains open for a FlowCode
-  implementation.
+  At this earlier checkpoint, guest shutdown remained open; it is closed for
+  the regular FlowCode console by the verified milestone below.
 
   The all-in-one `scripts/build-and-test.sh` could not rebuild the unchanged
   kernel because Flex is absent in the host environment. All userspace build,
@@ -232,6 +296,18 @@ complete.
   against the existing verified kernel image.
 
 ## Verified Boot and Integration Foundations
+
+- [x] **FlowCode PID 1 guest poweroff:** added native Linux x86-64
+  `sys.poweroff`, which requests the fixed Linux `POWER_OFF` command and leaves
+  privilege enforcement to `CAP_SYS_BOOT`. The console's `exit` path syncs the
+  ext4 filesystem before requesting poweroff and reports an error if the
+  syscall returns. `scripts/test-console.py` rebuilds and boots the ext4 image
+  under QEMU, verifies `help`, `version`, and `kernel`, sends `exit`, observes
+  the Linux `reboot: Power down` marker, then requires `e2fsck -p` to return
+  clean status `0`. The QEMU process is explicitly stopped by the harness
+  after guest shutdown because QEMU keeps running with the guest powered off.
+  This closes only regular console shutdown; Slint/display and full FO-8
+  acceptance remain open.
 
 - [x] **Stage 0 — Reproducible MVP specification:** locked QEMU `q35` + TCG,
   direct Linux boot, 1 GiB RAM, 2 CPUs, gzip initramfs, pinned kernel/config
@@ -242,8 +318,9 @@ complete.
 - [x] **Stage 1 — Minimal Linux boot:** built the pinned Linux x86-64 kernel
   and initramfs with `/init`, temporary BusyBox, serial console, and required
   virtual filesystem mounts. QEMU boots to serial, prints kernel/FlowCode
-  markers, exposes failures, and accepts host-driven stop. Guest-initiated
-  `poweroff` remains unverified.
+  markers, exposes failures, and accepts host-driven stop. At that stage,
+  guest-initiated `poweroff` was not yet verified; see the FlowCode PID 1
+  poweroff milestone above.
 - [x] **Stage 2 — Initial FlowCode execution:** compiled static FlowCode ELF
   programs into the guest image; verified serial output, exit status, fixture
   file read, and missing-file error behavior. Host syscall tracing confirmed

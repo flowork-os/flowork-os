@@ -31,7 +31,7 @@ roadmap.
 1. Selesaikan blocker feasibility Slint tanpa host/adapter OS buatan sendiri.
    Jika tidak ada jalur resmi yang sesuai, hentikan integrasi Slint dan jangan
    membuat adapter terlarang.
-2. Setelah batas FO-5 dapat dipenuhi, gunakan kontrak FO-0 yang sudah lulus dan
+2. Setelah batas FO-5 dapat dipenuhi, gunakan kontrak FO-0 di dokumen arsitektur;
    tambahkan FlowCode API hanya bila prototype membuktikan gap.
 3. Buktikan satu client/window, device/input lifecycle, dan isolation sebelum
    multi-client atau workloads yang saling tidak dipercaya.
@@ -42,32 +42,26 @@ Tidak semua item bahasa, optimisasi, atau interop FlowCode adalah prasyarat
 FloworkOS. Gunakan roadmap FlowCode untuk urutan lengkapnya; jangan mengambil
 fitur spekulatif lebih awal.
 
-## Baseline dan blocker aktif
+## Blocker aktif
 
-Boot Linux/QEMU, initramfs/ext4, console FlowCode, helper `mkdir`/kernel release,
-Slint LinuxKMS prototype, USB input, dan failure handling yang sudah diverifikasi
-diarsipkan di [`floworkos/docs/done.md`](./floworkos/docs/done.md). Prototipe
-Slint saat ini masih memakai host C++/NDJSON transisional dan tidak memenuhi
-batas arsitektur final.
+**Status FO-5: blocker implementasi, jalur sudah dipilih.** Pemeriksaan SDK
+Slint C++ 1.19.1 tetap berlaku: header publik memakai inline wrappers ke
+`cbindgen_private`, dan tidak ada supported callable lifecycle ABI untuk
+FlowCode. Jangan ulangi feasibility spike atau panggil simbol privat. Jalur
+pengganti yang dipilih adalah memelihara fork Slint yang dipin, menambahkan
+ABI C generik di dalam toolkit Slint, lalu memperluas FlowCode `#029` sebagai
+caller bertipe. ABI tersebut tidak boleh menjadi host/adapter FloworkOS dan
+tidak boleh memindahkan OS behavior atau UI state keluar dari FlowCode.
+Tinjauan lisensi, API lifecycle minimal, implementasi ABI, FFI, tes negatif,
+dan acceptance QEMU masih terbuka; FO-5 serta FO-6 yang bergantung UI belum
+lulus. Ini tidak menghalangi pekerjaan FlowCode independen seperti FO-2/FO-3.
+Detail kontrak dan keputusan ada di
+[`floworkos/docs/ARCHITECT.md`](./floworkos/docs/ARCHITECT.md) dan keputusan
+feasibility yang diarsipkan di [`floworkos/docs/done.md`](./floworkos/docs/done.md).
 
-**Blocker utama FO-5:** pemeriksaan Slint C++ SDK 1.19.1 menemukan public
-headers/API C++ dan simbol `extern "C"` hanya pada internal
-`cbindgen_private` headers; tidak ditemukan public supported C ABI untuk
-component creation, surface, property/callback lifecycle, event loop, dan
-shutdown. FlowCode `#029` kini hanya memiliki slice awal Linux x86-64 untuk
-import C tanpa argumen dengan hasil `int` dari `libc.so.6`; statusnya masih
-partial, tidak menyediakan ABI publik Slint, dan bukan jalur FloworkOS yang
-compliant. Jangan menggunakan internal Slint ABI, menambah C++/Rust shim, atau
-mengganti Slint dengan toolkit lain untuk mengakali batas proyek. FO-5/FO-6 tetap blocked
-sampai Slint menyediakan ABI publik yang dibutuhkan atau pemilik proyek secara
-eksplisit mengubah kontrak arsitektur. Detail kontrak dan keputusan ada di
-[`floworkos/docs/ARCHITECT.md`](./floworkos/docs/ARCHITECT.md) dan
-[`floworkos/docs/done.md`](./floworkos/docs/done.md).
-
-Blocker release lainnya tetap terbuka: guest shutdown belum terverifikasi;
-runtime display-mode change belum tersedia pada jalur Slint yang ada;
-display/window system FloworkOS sendiri belum dikontrak atau diimplementasikan;
-isolation dan release gate belum lulus.
+Blocker release yang tersisa: guest shutdown dari jalur Slint/release yang
+compliant, runtime display-mode change, kontrak dan implementasi display/window
+system FloworkOS, isolation, serta acceptance/recovery release gate penuh.
 
 Jalankan verifikasi dari root workspace:
 
@@ -80,8 +74,9 @@ python3 ./floworkos/scripts/test-slint-kms.py
 Prasyarat host: `make`, GCC, Flex, Bison, `bc`, Perl, `pkg-config`,
 development libraries OpenSSL/libelf/zlib/zstd, `busybox-static`, `gzip`,
 `e2fsprogs`, `truncate`, QEMU x86 dengan `bochs-display`, dan `vgabios`.
-Prototype Slint juga memerlukan CMake 3.21+, compiler C++20, Slint C++ SDK
-1.19.1, Fontconfig/DejaVu fonts, dan `xkb-data`. Simpan versi
+Prototype Slint saat ini memerlukan CMake 3.21+, compiler C++20, Slint C++ SDK
+1.19.1, Fontconfig/DejaVu fonts, dan `xkb-data`. Jalur FO-5 juga memerlukan
+source fork Slint yang dipin beserta build dependencies yang cocok. Simpan versi
 kernel/config/tool, logs, dan checksums untuk setiap acceptance run.
 
 ## Stage 4 — Selesaikan runtime display mode
@@ -98,19 +93,16 @@ failure handling, dan output frame tervalidasi.
 
 - [ ] Tambahkan Unix-domain stream/datagram sockets, nonblocking accept/read/write,
   dan partial-I/O handling.
-- [ ] Tambahkan `poll` atau `epoll` dengan `EINTR`, readiness snapshots,
-  edge/error cases, dan timeout wajib.
-- [ ] Buat FlowCode localhost-style socket demo.
 
 **Gate:** satu proses melayani beberapa FlowCode client dengan bounded framing,
 disconnect bersih, timeout, dan negative tests.
 
 ## FO-3 — Bounded binary data
 
-- [ ] Buktikan apakah byte/file/network APIs saat ini menangani embedded NUL,
-  non-UTF-8, partial frames, dan payload length arbitrer.
-- [ ] Tambahkan byte slices/cursors, bounded reads, endian conversions hanya
-  bila demo konkret membuktikan gap.
+- [ ] Buktikan partial frames dan payload length arbitrer dengan framing
+  bounded.
+- [ ] Tambahkan byte slices/cursors dan endian conversions hanya bila demo
+  konkret membuktikan gap.
 - [ ] Cegah overflow/underflow pada frame length dan offsets; laporkan
   structured errors.
 
@@ -132,17 +124,25 @@ guest di bawah default-deny capability set.
 
 ## FO-5 — Buktikan batas Slint yang dikendalikan FlowCode
 
-- [ ] Jalankan feasibility spike yang menemukan path API/ABI Slint tanpa
-  project-authored non-FlowCode host/adapter; generic FFI tidak otomatis cukup.
-- [ ] Tes UI creation, surface attachment, property updates, event dispatch,
-  callback removal, worker lifecycle, dan clean shutdown.
+- [ ] Pin fork Slint yang dipelihara proyek dan tinjau lisensi/distribusinya.
+  Implementasikan C ABI generik di dalam toolkit Slint, bukan sebagai host atau
+  adapter FloworkOS terpisah.
+- [ ] Tetapkan API minimum Slint untuk lifecycle komponen, surface, akses
+  property bertipe, polling input/event, error, dan shutdown. Hindari simbol
+  privat dan pointer tak terbatas.
+- [ ] Perluas FlowCode `#029` hanya untuk pemanggilan bertipe yang dibutuhkan,
+  dengan opaque handle terbatas, aturan ownership/lifecycle, dan error eksplisit.
+- [ ] Tambahkan tes positif, negatif, dan integrasi; buktikan FlowCode mengatur
+  start, input, update state, dan shutdown melalui QEMU.
 - [ ] Jaga UI state dan OS behavior di FlowCode; Slint hanya rendering/widgets.
 - [ ] Hapus host C++ dari final FloworkOS path setelah FlowCode-controlled
   alternative lulus end-to-end.
 
 **Gate:** Slint mulai, menerima real input, memperbarui state, dan shutdown
-tanpa project-authored C++/Rust/other-language OS logic. Bila mustahil, catat
-blocker dan hentikan jalur ini.
+melalui FlowCode di QEMU. C ABI menjadi bagian dari library Slint yang dipin;
+tidak boleh ada host/adapter FloworkOS terpisah dalam C++/Rust/bahasa lain.
+FO-5 tetap terbuka sampai ABI, caller FlowCode, tes negatif, dan acceptance
+lifecycle lulus.
 
 ## Stage 5 / FO-6 — Display/window system milik FloworkOS
 
@@ -169,8 +169,8 @@ blocker dan hentikan jalur ini.
   final hanya setelah FlowCode-controlled Slint end-to-end lulus.
 - [ ] **5.9 Acceptance:** normal/malformed protocol, bad buffer/dimensions,
   missing DRM/input, client crash/hang, timeout/backpressure, misrouted input,
-  resize, guest shutdown; pastikan tidak memasang/menjalankan X11/X.Org,
-  Wayland server, atau external display server.
+  resize, dan guest shutdown dari jalur final yang compliant; pastikan tidak
+  memasang/menjalankan X11/X.Org, Wayland server, atau external display server.
 
 **Gate bertahap:** satu client present/input/redraw/resize/close di QEMU,
 kemudian dua atau lebih clients lulus isolation dan failure tests.
@@ -191,8 +191,8 @@ sebelum mutually isolated/untrusted multi-client workloads.
 
 - [ ] Boot kernel dan root image di QEMU; launch FlowCode init/service dan
   FlowCode-controlled Slint UI.
-- [ ] Verifikasi input-driven UI redraw/present, runtime resize/display updates,
-  serta guest-initiated clean shutdown.
+- [ ] Verifikasi input-driven UI redraw/present dan runtime resize/display
+  updates pada UI FloworkOS.
 - [ ] Tes missing DRM/input, corrupt frames, dan denied device access.
 - [ ] Dokumentasikan exact kernel/config/tool versions, reproducible logs, dan
   checksums.

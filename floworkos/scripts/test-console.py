@@ -35,7 +35,6 @@ args = [
     "-serial", f"tcp:127.0.0.1:{port},server=on,wait=off",
     "-monitor", "none",
     "-no-reboot",
-    "-no-shutdown",
 ]
 if qemu_data_dir:
     args[1:1] = ["-L", qemu_data_dir]
@@ -53,12 +52,12 @@ data = bytearray()
 def read_until(needle: bytes, timeout: float = 12.0) -> None:
     deadline = time.monotonic() + timeout
     while needle not in data and time.monotonic() < deadline:
-        if proc.poll() is not None:
-            stderr = proc.stderr.read().decode(errors="replace")
-            raise RuntimeError(f"QEMU exited early: {stderr}")
         try:
             chunk = serial.recv(4096)
         except socket.timeout:
+            if proc.poll() is not None:
+                stderr = proc.stderr.read().decode(errors="replace")
+                raise RuntimeError(f"QEMU exited before {needle!r}: {stderr}")
             continue
         if not chunk:
             break
@@ -90,11 +89,32 @@ try:
     serial.sendall(b"exit\n")
     read_until(b"FLOWORKOS_CONSOLE_EXIT")
     read_until(b"FLOWORKOS_CONSOLE_SYNC_OK")
-    read_until(b"FloworkOS remains active as PID 1")
-    serial.sendall(b"help\n")
-    read_until(b"commands: help, version, kernel, exit")
-    print("FlowCode console QEMU interaction passed (help, version, kernel, exit).")
-    print("FlowCode PID 1 remained interactive without launching a shell.")
+    read_until(b"FLOWORKOS_POWER_OFF_REQUESTED")
+    shutdown_deadline = time.monotonic() + 8
+    while (
+        b"reboot: Power down" not in data
+        and b"poweroff syscall returned unexpectedly" not in data
+        and proc.poll() is None
+        and time.monotonic() < shutdown_deadline
+    ):
+        try:
+            chunk = serial.recv(4096)
+        except socket.timeout:
+            continue
+        if not chunk:
+            break
+        data.extend(chunk)
+        if b"poweroff syscall returned unexpectedly" in data:
+            raise RuntimeError(f"guest poweroff syscall returned: {bytes(data[-800:])!r}")
+    if b"poweroff syscall returned unexpectedly" in data:
+        raise RuntimeError(f"guest poweroff syscall returned: {bytes(data[-800:])!r}")
+    if b"reboot: Power down" not in data:
+        raise TimeoutError(f"guest did not reach Linux poweroff: {bytes(data[-800:])!r}")
+    if proc.poll() is None:
+        os.kill(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=3)
+    print("FlowCode console QEMU interaction passed (help, version, kernel, poweroff).")
+    print("FlowCode PID 1 synced ext4; Linux confirmed guest poweroff through reboot(2).")
 finally:
     if serial is not None:
         serial.close()
@@ -107,5 +127,9 @@ finally:
             proc.wait()
 
 fsck = subprocess.run(["e2fsck", "-p", str(rootfs)], capture_output=True, text=True)
-if fsck.returncode > 1:
-    raise SystemExit(fsck.stdout + fsck.stderr)
+if fsck.returncode != 0:
+    raise SystemExit(
+        f"ext4 filesystem was not clean after guest shutdown (e2fsck rc={fsck.returncode}):\n"
+        + fsck.stdout
+        + fsck.stderr
+    )
