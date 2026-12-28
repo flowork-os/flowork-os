@@ -1,0 +1,4 @@
+use console_service as console
+
+@main
+    console.run false

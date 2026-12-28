@@ -1,0 +1,32 @@
+use collections
+use debug
+use io
+
+@make_adder offset:int
+    closure value:int move offset:int => value + offset -> add
+    add -> back
+
+@main
+    10 -> make_adder -> add_ten
+
+    collections.map_new -> callbacks
+    callbacks -> collections.put "keyboard" add_ten -> callbacks_registered
+    callbacks_registered -> collections.contains_key "keyboard" -> registered
+    registered -> debug.assert
+    callbacks_registered -> collections.get_or "keyboard" add_ten -> keyboard_callback
+    5 -> keyboard_callback -> dispatched
+    dispatched == 15 -> dispatch_ok
+    dispatch_ok -> debug.assert
+
+    callbacks_registered -> collections.drop "keyboard" -> callbacks_removed
+    callbacks_removed -> collections.contains_key "keyboard" -> still_registered
+    still_registered == false -> removed_ok
+    removed_ok -> debug.assert
+    callbacks_removed -> collections.drop "keyboard" -> callbacks_double_removed
+    callbacks_double_removed -> collections.contains_key "keyboard" -> double_removed
+    double_removed == false -> double_removed_ok
+    double_removed_ok -> debug.assert
+
+    callbacks_double_removed -> collections.contains_key "missing" -> missing
+    missing -> io.show
+    0 -> back

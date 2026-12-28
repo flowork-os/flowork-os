@@ -1,0 +1,20 @@
+use collections
+use fs
+use io
+use result
+use sys
+
+@main
+    sys.args -> collections.count -> argc
+    argc != 0 -> invalid_args
+    invalid_args
+        yes ->
+            "usage: floworkos-sync" -> io.show_error
+            2 -> sys.exit
+
+    "/" -> fs.sync_filesystem -> sync_result
+    sync_result -> result.is_err -> sync_failed
+    sync_failed
+        yes ->
+            "floworkos-sync: failed to sync root filesystem" -> io.show_error
+            1 -> sys.exit

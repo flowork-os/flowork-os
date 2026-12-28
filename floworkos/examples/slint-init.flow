@@ -1,0 +1,123 @@
+use console_service as console
+use convert
+use io
+use result
+use sys
+use text
+
+@process_result process:#ProcessOutput label:string
+    process.status != 0 -> failed
+    failed
+        yes ->
+            label -> text.append ": process exited with status " -> message
+            process.status -> convert.to_str -> status
+            message -> text.append status -> io.show_error
+            process.stderr -> text.is_empty -> stderr_empty
+            stderr_empty == false
+                yes ->
+                    process.stderr -> io.show_error
+            process.status -> sys.exit
+    process.stderr -> text.is_empty -> stderr_empty
+    stderr_empty == false
+        yes ->
+            process.stderr -> io.show_error
+    process.stdout -> back
+
+@run_command argv:list<string> label:string
+    argv -> sys.run_timeout 30000 -> command_result
+    command_result -> result.is_err -> command_error
+    command_error
+        yes ->
+            label -> text.append ": process launch or timeout failed" -> io.show_error
+            1 -> sys.exit
+    command_result -> result.unwrap -> process
+    process -> process_result label -> stdout
+    stdout -> text.is_empty -> stdout_empty
+    stdout_empty == false
+        yes ->
+            stdout -> io.show
+
+@run_input_setup argv:list<string>
+    argv -> sys.run_timeout 30000 -> command_result
+    command_result -> result.is_err -> command_error
+    command_error
+        yes ->
+            "FLOWORKOS_INPUT_SETUP_EXIT_ERROR" -> io.show_error
+            "input setup: process launch or timeout failed" -> io.show_error
+            false -> back
+    command_result -> result.unwrap -> process
+    process.status != 0 -> failed
+    failed
+        yes ->
+            process.status -> convert.to_str -> status
+            "FLOWORKOS_INPUT_SETUP_EXIT_ERROR status=" -> text.append status -> io.show_error
+            process.stderr -> text.is_empty -> stderr_empty
+            stderr_empty == false
+                yes ->
+                    process.stderr -> io.show_error
+            process.stdout -> text.is_empty -> stdout_empty
+            stdout_empty == false
+                yes ->
+                    process.stdout -> io.show
+            false -> back
+    process.stderr -> text.is_empty -> stderr_empty
+    stderr_empty == false
+        yes ->
+            process.stderr -> io.show_error
+    process.stdout -> text.is_empty -> stdout_empty
+    stdout_empty == false
+        yes ->
+            process.stdout -> io.show
+    true -> back
+
+@run_command_timeout argv:list<string> timeout_ms:int label:string
+    argv -> sys.run_inherit_timeout timeout_ms -> command_result
+    command_result -> result.is_err -> command_error
+    command_error
+        yes ->
+            "FLOWORKOS_SLINT_KMS_EXIT_ERROR" -> io.show_error
+            label -> text.append ": process launch or timeout failed" -> io.show_error
+            "" -> back
+    command_result -> result.unwrap -> process
+    process.status != 0 -> failed
+    failed
+        yes ->
+            "FLOWORKOS_SLINT_KMS_EXIT_ERROR" -> io.show_error
+            label -> text.append ": process exited with status " -> message
+            process.status -> convert.to_str -> status
+            message -> text.append status -> io.show_error
+            process.stderr -> text.is_empty -> stderr_empty
+            stderr_empty == false
+                yes ->
+                    process.stderr -> io.show_error
+            "" -> back
+    process.stderr -> text.is_empty -> stderr_empty
+    stderr_empty == false
+        yes ->
+            process.stderr -> io.show_error
+    process.stdout -> back
+
+@main
+    "LD_LIBRARY_PATH" -> sys.set_env "/usr/lib" -> _
+    "SLINT_BACKEND" -> sys.set_env "linuxkms-software" -> _
+
+    "FLOWORKOS_SLINT_INIT_FLOWCODE_PID1" -> io.show
+    ["/bin/floworkos-mount", "proc"] -> run_command "mount proc"
+    ["/bin/floworkos-mount", "sysfs"] -> run_command "mount sysfs"
+    "FLOWORKOS_PSEUDOFS_MOUNTS_OK" -> io.show
+
+    ["/bin/floworkos-mkdir", "-p", "/run"] -> run_command "mkdir run"
+
+    ["/bin/floworkos-mount", "run"] -> run_command "mount run"
+    "FLOWORKOS_RUN_DIR_READY" -> io.show
+
+    ["/usr/bin/floworkos-input-setup"] -> run_input_setup -> input_setup_ready
+    input_setup_ready
+        yes ->
+            "FLOWORKOS_SLINT_KMS_READY" -> io.show
+            ["/usr/bin/flowcode_slint_host", "/usr/bin/flowcode-task-counter-worker", "/usr/share/floworkos/slint-kms-demo.slint"] -> run_command_timeout 300000 "Slint KMS"
+        no ->
+            "FLOWORKOS_SLINT_KMS_SKIPPED_INPUT_SETUP" -> io.show
+
+    "Returning to the FlowCode console" -> io.show
+    console.run true

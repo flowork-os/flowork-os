@@ -1,0 +1,46 @@
+use collections
+use fs
+use io
+use result
+use sys
+use text
+
+@mount_filesystem source:string target:string filesystem:string flags:int data:string
+    source -> fs.mount target filesystem flags data -> mount_result
+    mount_result -> result.is_err -> mount_failed
+    mount_failed
+        yes ->
+            "floworkos-mount: cannot mount " -> text.append filesystem -> text.append " at " -> text.append target -> io.show_error
+            1 -> sys.exit
+
+@main
+    sys.args -> args
+    args -> collections.count -> argc
+    argc != 1 -> invalid_arity
+    invalid_arity
+        yes ->
+            "usage: floworkos-mount proc|sysfs|run" -> io.show_error
+            2 -> sys.exit
+
+    args -> collections.at 0 | "" -> mount_kind
+    mount_kind == "proc" -> is_proc
+    mount_kind == "sysfs" -> is_sysfs
+    mount_kind == "run" -> is_run
+    mount_kind != "proc" -> not_proc
+    mount_kind != "sysfs" -> not_sysfs
+    mount_kind != "run" -> not_run
+    not_proc and not_sysfs and not_run -> unsupported_kind
+    unsupported_kind
+        yes ->
+            "usage: floworkos-mount proc|sysfs|run" -> io.show_error
+            2 -> sys.exit
+
+    is_proc
+        yes ->
+            "proc" -> mount_filesystem "/proc" "proc" 0 ""
+    is_sysfs
+        yes ->
+            "sysfs" -> mount_filesystem "/sys" "sysfs" 0 ""
+    is_run
+        yes ->
+            "tmpfs" -> mount_filesystem "/run" "tmpfs" 6 "mode=0755"

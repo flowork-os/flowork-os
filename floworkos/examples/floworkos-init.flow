@@ -1,0 +1,106 @@
+use console_service as console
+use convert
+use fs
+use io
+use result
+use sys
+use text
+
+@process_stdout process:#ProcessOutput label:string
+    process.status != 0 -> command_failed
+    command_failed
+        yes ->
+            label -> text.append ": process exited with status " -> message
+            process.status -> convert.to_str -> status_text
+            message -> text.append status_text -> io.show_error
+            process.stderr -> text.is_empty -> stderr_empty
+            stderr_empty == false
+                yes ->
+                    process.stderr -> io.show_error
+            process.status -> sys.exit
+    process.stderr -> text.is_empty -> stderr_empty
+    stderr_empty == false
+        yes ->
+            process.stderr -> io.show_error
+    process.stdout -> back
+
+@require_status process:#ProcessOutput expected:int label:string
+    process.status != expected -> status_mismatch
+    status_mismatch
+        yes ->
+            label -> text.append ": unexpected process status " -> message
+            process.status -> convert.to_str -> status_text
+            message -> text.append status_text -> io.show_error
+            process.stderr -> text.is_empty -> stderr_empty
+            stderr_empty == false
+                yes ->
+                    process.stderr -> io.show_error
+            1 -> sys.exit
+
+@run_command argv:list<string> label:string
+    argv -> sys.run_timeout 30000 -> command_result
+    command_result -> result.is_err -> command_error
+    command_error
+        yes ->
+            label -> text.append ": process launch or timeout failed" -> message
+            message -> io.show_error
+            1 -> sys.exit
+    command_result -> result.unwrap -> process
+    process -> process_stdout label -> stdout
+    stdout -> text.is_empty -> stdout_empty
+    stdout_empty == false
+        yes ->
+            stdout -> io.show
+
+@main
+    "FLOWORKOS_INIT_FLOWCODE_PID1_OK" -> io.show
+    ["/bin/floworkos-mount", "proc"] -> run_command "mount proc"
+    ["/bin/floworkos-mount", "sysfs"] -> run_command "mount sysfs"
+    "FLOWORKOS_PSEUDOFS_MOUNTS_OK" -> io.show
+    ["/bin/flowcode-fs-mount-error"] -> run_command "mount error probe"
+
+    ["/bin/floworkos-mount", "invalid"] -> sys.run_timeout 30000 -> invalid_mount_result
+    invalid_mount_result -> result.is_err -> invalid_mount_launch_failed
+    invalid_mount_launch_failed
+        yes ->
+            "FloworkOS init could not run the invalid-mount test" -> io.show_error
+            1 -> sys.exit
+    invalid_mount_result -> result.unwrap -> invalid_mount_output
+    invalid_mount_output -> require_status 2 "invalid mount selector"
+    "FLOWORKOS_INIT_PROCESS_NEGATIVE_OK" -> io.show
+
+    "/var/lib/floworkos" -> fs.exists -> rootfs_result
+    rootfs_result -> result.is_err -> rootfs_probe_failed
+    rootfs_probe_failed
+        yes ->
+            "FloworkOS init could not determine the root filesystem mode" -> io.show_error
+            1 -> sys.exit
+    rootfs_result -> result.unwrap -> rootfs_mode
+
+    ["/bin/floworkos-kernel-release", "-r"] -> sys.run_timeout 30000 -> release_result
+    release_result -> result.is_err -> release_failed
+    release_failed
+        yes ->
+            "FloworkOS init could not read the kernel release" -> io.show_error
+            1 -> sys.exit
+    release_result -> result.unwrap -> release_output
+    release_output -> process_stdout "kernel release" -> release_stdout
+    release_stdout -> text.trim -> release
+    "Running Linux " -> text.append release -> running_line
+    running_line -> io.show
+
+    ["/bin/flowcode-hello"] -> run_command "FlowCode hello"
+    "FLOWCODE_EXIT_ZERO_OK" -> io.show
+    ["/bin/flowcode-fs-read"] -> run_command "FlowCode filesystem read"
+    "FLOWCODE_FS_READ_EXIT_ZERO_OK" -> io.show
+    ["/bin/flowcode-fs-error"] -> run_command "FlowCode filesystem error probe"
+    "FLOWCODE_FS_ERROR_EXIT_ZERO_OK" -> io.show
+    rootfs_mode
+        yes ->
+            "FLOWORKOS_ROOTFS_OK" -> io.show
+            ["/bin/flowcode-persist"] -> run_command "FloworkOS persistence probe"
+            ["/bin/floworkos-sync"] -> run_command "FloworkOS filesystem sync"
+            "Starting FlowCode console" -> io.show
+        no ->
+            "FLOWORKOS_INITRAMFS_OK" -> io.show
+    console.run rootfs_mode
